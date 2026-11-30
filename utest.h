@@ -1145,6 +1145,23 @@ utest_strncpy_gcc(char *const dst, const char *const src, const size_t size) {
 #define ASSERT_MEMEQ(x, y, s) UTEST_MEMEQ(x, y, s, "", 1)
 #define ASSERT_MEMEQ_MSG(x, y, s, msg) UTEST_MEMEQ(x, y, s, msg, 1)
 
+/*
+   utest_print_string prints up to length characters of a string in quotes, or
+   NULL (without quotes) for a null pointer, which printf's %s can't be given.
+*/
+static UTEST_INLINE void utest_print_string(const char *str, size_t length) {
+  if (UTEST_NULL == str) {
+    UTEST_PRINTF("NULL");
+  } else {
+    UTEST_PRINTF("\"%.*s\"", UTEST_CAST(int, length), str);
+  }
+}
+
+/* utest_string_length is the length of a string, or 0 for a null pointer. */
+static UTEST_INLINE size_t utest_string_length(const char *str) {
+  return UTEST_NULL == str ? 0 : strlen(str);
+}
+
 #define UTEST_STREQ(x, y, msg, is_assert)                                      \
   UTEST_SURPRESS_WARNING_BEGIN do {                                            \
     const char *xEval = (x);                                                   \
@@ -1152,8 +1169,12 @@ utest_strncpy_gcc(char *const dst, const char *const src, const size_t size) {
     if (UTEST_NULL == xEval || UTEST_NULL == yEval ||                          \
         0 != strcmp(xEval, yEval)) {                                           \
       UTEST_PRINTF("%s:%i: Failure\n", __FILE__, __LINE__);                    \
-      UTEST_PRINTF("  Expected : \"%s\"\n", xEval);                            \
-      UTEST_PRINTF("    Actual : \"%s\"\n", yEval);                            \
+      UTEST_PRINTF("  Expected : (%s) == (%s)\n", #x, #y);                     \
+      UTEST_PRINTF("    Actual : ");                                           \
+      utest_print_string(xEval, utest_string_length(xEval));                   \
+      UTEST_PRINTF(" vs ");                                                    \
+      utest_print_string(yEval, utest_string_length(yEval));                   \
+      UTEST_PRINTF("\n");                                                      \
       if (strlen(msg) > 0) {                                                   \
         UTEST_PRINTF("   Message : %s\n", msg);                                \
       }                                                                        \
@@ -1178,8 +1199,12 @@ utest_strncpy_gcc(char *const dst, const char *const src, const size_t size) {
     if (UTEST_NULL == xEval || UTEST_NULL == yEval ||                          \
         0 == strcmp(xEval, yEval)) {                                           \
       UTEST_PRINTF("%s:%i: Failure\n", __FILE__, __LINE__);                    \
-      UTEST_PRINTF("  Expected : \"%s\"\n", xEval);                            \
-      UTEST_PRINTF("    Actual : \"%s\"\n", yEval);                            \
+      UTEST_PRINTF("  Expected : (%s) != (%s)\n", #x, #y);                     \
+      UTEST_PRINTF("    Actual : ");                                           \
+      utest_print_string(xEval, utest_string_length(xEval));                   \
+      UTEST_PRINTF(" vs ");                                                    \
+      utest_print_string(yEval, utest_string_length(yEval));                   \
+      UTEST_PRINTF("\n");                                                      \
       if (strlen(msg) > 0) {                                                   \
         UTEST_PRINTF("   Message : %s\n", msg);                                \
       }                                                                        \
@@ -1205,8 +1230,13 @@ utest_strncpy_gcc(char *const dst, const char *const src, const size_t size) {
     if (UTEST_NULL == xEval || UTEST_NULL == yEval ||                          \
         0 != UTEST_STRNCMP(xEval, yEval, nEval)) {                             \
       UTEST_PRINTF("%s:%i: Failure\n", __FILE__, __LINE__);                    \
-      UTEST_PRINTF("  Expected : \"%.*s\"\n", UTEST_CAST(int, nEval), xEval);  \
-      UTEST_PRINTF("    Actual : \"%.*s\"\n", UTEST_CAST(int, nEval), yEval);  \
+      UTEST_PRINTF("  Expected : (%s) == (%s) (first %s characters)\n", #x,    \
+                   #y, #n);                                                    \
+      UTEST_PRINTF("    Actual : ");                                           \
+      utest_print_string(xEval, nEval);                                        \
+      UTEST_PRINTF(" vs ");                                                    \
+      utest_print_string(yEval, nEval);                                        \
+      UTEST_PRINTF("\n");                                                      \
       if (strlen(msg) > 0) {                                                   \
         UTEST_PRINTF("   Message : %s\n", msg);                                \
       }                                                                        \
@@ -1232,8 +1262,13 @@ utest_strncpy_gcc(char *const dst, const char *const src, const size_t size) {
     if (UTEST_NULL == xEval || UTEST_NULL == yEval ||                          \
         0 == UTEST_STRNCMP(xEval, yEval, nEval)) {                             \
       UTEST_PRINTF("%s:%i: Failure\n", __FILE__, __LINE__);                    \
-      UTEST_PRINTF("  Expected : \"%.*s\"\n", UTEST_CAST(int, nEval), xEval);  \
-      UTEST_PRINTF("    Actual : \"%.*s\"\n", UTEST_CAST(int, nEval), yEval);  \
+      UTEST_PRINTF("  Expected : (%s) != (%s) (first %s characters)\n", #x,    \
+                   #y, #n);                                                    \
+      UTEST_PRINTF("    Actual : ");                                           \
+      utest_print_string(xEval, nEval);                                        \
+      UTEST_PRINTF(" vs ");                                                    \
+      utest_print_string(yEval, nEval);                                        \
+      UTEST_PRINTF("\n");                                                      \
       if (strlen(msg) > 0) {                                                   \
         UTEST_PRINTF("   Message : %s\n", msg);                                \
       }                                                                        \
