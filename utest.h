@@ -813,31 +813,49 @@ static UTEST_INLINE void utest_type_printer_pointer(const void *value) {
 #define utest_type_printer(...) UTEST_PRINTF("undef")
 #endif
 
+/*
+   The utest_result of a setup or teardown is marked unused, since one that
+   doesn't fail the test doesn't use it, so clang's -Wused-but-marked-unused is
+   ignored where it is used (in the macros that check and skip).
+*/
+#if defined(__clang__)
+#define UTEST_SURPRESS_USED_BUT_MARKED_UNUSED                                  \
+  _Pragma("clang diagnostic ignored \"-Wused-but-marked-unused\"")
+#else
+#define UTEST_SURPRESS_USED_BUT_MARKED_UNUSED
+#endif
+
 #if defined(__clang__)
 #if __has_warning("-Wunsafe-buffer-usage-in-libc-call")
 #if defined(_MSC_VER)
 #define UTEST_SURPRESS_WARNING_BEGIN                                           \
-  __pragma(warning(push)) __pragma(warning(disable : 4127))                    \
-      __pragma(warning(disable : 4571)) __pragma(warning(disable : 4130))      \
-          _Pragma("clang diagnostic push")                                     \
-              _Pragma("clang diagnostic ignored \"-Wunsafe-buffer-usage-in-libc-call\"")
+  __pragma(warning(push)) __pragma(warning(disable : 4127)) __pragma(          \
+      warning(disable : 4571)) __pragma(warning(disable : 4130))               \
+      _Pragma("clang diagnostic push") _Pragma(                                \
+          "clang diagnostic ignored \"-Wunsafe-buffer-usage-in-libc-call\"")   \
+          UTEST_SURPRESS_USED_BUT_MARKED_UNUSED
 #define UTEST_SURPRESS_WARNING_END                                             \
   _Pragma("clang diagnostic pop") __pragma(warning(pop))
 #else
 #define UTEST_SURPRESS_WARNING_BEGIN                                           \
-  _Pragma("clang diagnostic push")                                             \
-      _Pragma("clang diagnostic ignored \"-Wunsafe-buffer-usage-in-libc-call\"")
+  _Pragma("clang diagnostic push") _Pragma(                                    \
+      "clang diagnostic ignored \"-Wunsafe-buffer-usage-in-libc-call\"")       \
+      UTEST_SURPRESS_USED_BUT_MARKED_UNUSED
 #define UTEST_SURPRESS_WARNING_END _Pragma("clang diagnostic pop")
 #endif
 #else
 #if defined(_MSC_VER)
 #define UTEST_SURPRESS_WARNING_BEGIN                                           \
   __pragma(warning(push)) __pragma(warning(disable : 4127))                    \
-      __pragma(warning(disable : 4571)) __pragma(warning(disable : 4130))
-#define UTEST_SURPRESS_WARNING_END __pragma(warning(pop))
+      __pragma(warning(disable : 4571)) __pragma(warning(disable : 4130))      \
+          _Pragma("clang diagnostic push")                                     \
+              UTEST_SURPRESS_USED_BUT_MARKED_UNUSED
+#define UTEST_SURPRESS_WARNING_END                                             \
+  _Pragma("clang diagnostic pop") __pragma(warning(pop))
 #else
-#define UTEST_SURPRESS_WARNING_BEGIN
-#define UTEST_SURPRESS_WARNING_END
+#define UTEST_SURPRESS_WARNING_BEGIN                                           \
+  _Pragma("clang diagnostic push") UTEST_SURPRESS_USED_BUT_MARKED_UNUSED
+#define UTEST_SURPRESS_WARNING_END _Pragma("clang diagnostic pop")
 #endif
 #endif
 #elif defined(_MSC_VER)
@@ -900,11 +918,13 @@ utest_strncpy_gcc(char *const dst, const char *const src, const size_t size) {
 #endif
 
 #define UTEST_SKIP(msg)                                                        \
-  do {                                                                         \
+  UTEST_SURPRESS_WARNING_BEGIN do {                                            \
     UTEST_PRINTF("   Skipped : '%s'\n", (msg));                                \
     *utest_result = UTEST_TEST_SKIPPED;                                        \
     return;                                                                    \
-  } while (0)
+  }                                                                            \
+  while (0)                                                                    \
+  UTEST_SURPRESS_WARNING_END
 
 #if defined(__clang__)
 #define UTEST_SUPPRESS_SIGN_COMPARE_BEGIN                                     \
@@ -1386,8 +1406,8 @@ utest_strncpy_gcc(char *const dst, const char *const src, const size_t size) {
 
 #define UTEST_SURPRESS_COMPILER_WARNINGS_BEGIN                                 \
   _Pragma("clang diagnostic push")                                             \
-      UTEST_SURPRESS_UNSAFE_BUFFER_USAGE                                       \
-          UTEST_SURPRESS_GLOBAL_CONSTRUCTORS
+      UTEST_SURPRESS_UNSAFE_BUFFER_USAGE UTEST_SURPRESS_GLOBAL_CONSTRUCTORS    \
+          UTEST_SURPRESS_USED_BUT_MARKED_UNUSED
 #define UTEST_SURPRESS_COMPILER_WARNINGS_END _Pragma("clang diagnostic pop")
 #elif defined(__GNUC__) && __GNUC__ >= 8 && defined(__cplusplus)
 #define UTEST_SURPRESS_COMPILER_WARNINGS_BEGIN                                 \
@@ -1443,12 +1463,12 @@ utest_strncpy_gcc(char *const dst, const char *const src, const size_t size) {
   void utest_run_##SET##_##NAME(int *utest_result)
 
 #define UTEST_F_SETUP(FIXTURE)                                                 \
-  static void utest_f_setup_##FIXTURE(int *utest_result,                       \
-                                      struct FIXTURE *utest_fixture)
+  UTEST_UNUSED static void utest_f_setup_##FIXTURE(                            \
+      UTEST_UNUSED int *utest_result, struct FIXTURE *utest_fixture)
 
 #define UTEST_F_TEARDOWN(FIXTURE)                                              \
-  static void utest_f_teardown_##FIXTURE(int *utest_result,                    \
-                                         struct FIXTURE *utest_fixture)
+  UTEST_UNUSED static void utest_f_teardown_##FIXTURE(                         \
+      UTEST_UNUSED int *utest_result, struct FIXTURE *utest_fixture)
 
 #define UTEST_F(FIXTURE, NAME)                                                 \
   UTEST_SURPRESS_WARNINGS_BEGIN                                                \
@@ -1500,12 +1520,14 @@ utest_strncpy_gcc(char *const dst, const char *const src, const size_t size) {
                                     struct FIXTURE *utest_fixture)
 
 #define UTEST_I_SETUP(FIXTURE)                                                 \
-  static void utest_i_setup_##FIXTURE(                                         \
-      int *utest_result, struct FIXTURE *utest_fixture, size_t utest_index)
+  UTEST_UNUSED static void utest_i_setup_##FIXTURE(                            \
+      UTEST_UNUSED int *utest_result, struct FIXTURE *utest_fixture,           \
+      size_t utest_index)
 
 #define UTEST_I_TEARDOWN(FIXTURE)                                              \
-  static void utest_i_teardown_##FIXTURE(                                      \
-      int *utest_result, struct FIXTURE *utest_fixture, size_t utest_index)
+  UTEST_UNUSED static void utest_i_teardown_##FIXTURE(                         \
+      UTEST_UNUSED int *utest_result, struct FIXTURE *utest_fixture,           \
+      size_t utest_index)
 
 #define UTEST_I(FIXTURE, NAME, INDEX)                                          \
   UTEST_SURPRESS_WARNINGS_BEGIN                                                \
