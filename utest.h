@@ -1130,16 +1130,21 @@ utest_strncpy_gcc(char *const dst, const char *const src, const size_t size) {
    NULL (without quotes) for a null pointer, which printf's %s can't be given.
 */
 static UTEST_INLINE void utest_print_string(const char *str, size_t length) {
+  UTEST_SURPRESS_WARNING_BEGIN
   if (UTEST_NULL == str) {
     UTEST_PRINTF("NULL");
   } else {
     UTEST_PRINTF("\"%.*s\"", UTEST_CAST(int, length), str);
   }
+  UTEST_SURPRESS_WARNING_END
 }
 
 /* utest_string_length is the length of a string, or 0 for a null pointer. */
 static UTEST_INLINE size_t utest_string_length(const char *str) {
-  return UTEST_NULL == str ? 0 : strlen(str);
+  UTEST_SURPRESS_WARNING_BEGIN
+  const size_t length = UTEST_NULL == str ? 0 : strlen(str);
+  UTEST_SURPRESS_WARNING_END
+  return length;
 }
 
 #define UTEST_STREQ(x, y, msg, is_assert)                                      \
