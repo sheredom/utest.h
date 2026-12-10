@@ -33,9 +33,10 @@
 #if defined(_WIN32)
 #if defined(_MSC_VER)
 // windows.h itself isn't warning free with /Wall.
-#pragma warning(push, 0)
+#pragma warning(push)
+#pragma warning(disable : 4668)
 #endif
-#include <windows.h>
+#include <Windows.h>
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
