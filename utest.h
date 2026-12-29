@@ -1786,6 +1786,42 @@ static UTEST_INLINE FILE *utest_fopen(const char *filename, const char *mode) {
 #endif
 }
 
+/* Escape, in place, what was written to the XML report since start. */
+static UTEST_INLINE void utest_xml_escape_from(FILE *file, long start) {
+  const long end = ftell(file);
+  char *buffer;
+  size_t length;
+  size_t index;
+
+  if ((start < 0) || (end <= start)) {
+    return;
+  }
+
+  length = UTEST_CAST(size_t, end - start);
+  buffer = UTEST_PTR_CAST(char *, malloc(length));
+
+  if (UTEST_NULL != buffer && 0 == fseek(file, start, SEEK_SET)) {
+    length = fread(buffer, 1, length, file);
+
+    if (0 == fseek(file, start, SEEK_SET)) {
+      for (index = 0; index < length; index++) {
+        if ('&' == buffer[index]) {
+          fputs("&amp;", file);
+        } else if ('<' == buffer[index]) {
+          fputs("&lt;", file);
+        } else if ('>' == buffer[index]) {
+          fputs("&gt;", file);
+        } else {
+          fputc(buffer[index], file);
+        }
+      }
+    }
+  }
+
+  fseek(file, 0, SEEK_END);
+  free(UTEST_PTR_CAST(void *, buffer));
+}
+
 static UTEST_INLINE int utest_main(int argc, const char *const argv[]);
 int utest_main(int argc, const char *const argv[]) {
   utest_uint64_t failed = 0;
@@ -1924,6 +1960,7 @@ int utest_main(int argc, const char *const argv[]) {
   for (index = 0; index < utest_state.tests_length; index++) {
     int result = UTEST_TEST_PASSED;
     utest_int64_t ns = 0;
+    long message_start = -1;
 
     if (utest_should_filter_test(filter, utest_state.tests[index].name)) {
       continue;
@@ -1935,6 +1972,7 @@ int utest_main(int argc, const char *const argv[]) {
     if (utest_state.output) {
       fprintf(utest_state.output, "<testcase name=\"%s\">",
               utest_state.tests[index].name);
+      message_start = ftell(utest_state.output);
     }
 
     ns = utest_ns();
@@ -1957,6 +1995,14 @@ int utest_main(int argc, const char *const argv[]) {
     ns = utest_ns() - ns;
 
     if (utest_state.output) {
+      utest_xml_escape_from(utest_state.output, message_start);
+
+      if (UTEST_TEST_FAILURE == result) {
+        fputs("<failure/>", utest_state.output);
+      } else if (UTEST_TEST_SKIPPED == result) {
+        fputs("<skipped/>", utest_state.output);
+      }
+
       fprintf(utest_state.output, "</testcase>\n");
     }
 
