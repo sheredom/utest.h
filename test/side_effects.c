@@ -136,3 +136,27 @@ UTEST(c_side_effects, ASSERT_STRNEQ_ASSERT_STRNEQ) {
   ASSERT_STRNNE("!6", strings[next(&reader)], 2);
   ASSERT_STRNEQ("-53", strings[next(&reader)], 3);
 }
+
+/* the two helpers below fail on purpose, into a local result */
+static void failing_near(int *utest_result, struct reader *reader) {
+  EXPECT_NEAR(ints[next(reader)], 0, 1);
+}
+
+static void nan_epsilon(int *utest_result) {
+  const double zero = 0.0;
+  EXPECT_NEAR(1.0, 100.0, zero / zero);
+}
+
+UTEST(c_side_effects, EXPECT_NEAR_evaluates_once) {
+  struct reader reader = {0};
+  int result = UTEST_TEST_PASSED;
+  failing_near(&result, &reader);
+  EXPECT_EQ(UTEST_TEST_FAILURE, result);
+  EXPECT_EQ(1, reader.offset);
+}
+
+UTEST(c_side_effects, EXPECT_NEAR_nan_epsilon_fails) {
+  int result = UTEST_TEST_PASSED;
+  nan_epsilon(&result);
+  EXPECT_EQ(UTEST_TEST_FAILURE, result);
+}

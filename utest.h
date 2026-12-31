@@ -1305,12 +1305,14 @@ static UTEST_INLINE size_t utest_string_length(const char *str) {
 
 #define UTEST_NEAR(x, y, epsilon, msg, is_assert)                              \
   UTEST_SURPRESS_WARNING_BEGIN do {                                            \
-    const double diff =                                                        \
-        utest_fabs(UTEST_CAST(double, x) - UTEST_CAST(double, y));             \
-    if (diff > UTEST_CAST(double, epsilon) || utest_isnan(diff)) {             \
+    const double xEval = UTEST_CAST(double, x);                                \
+    const double yEval = UTEST_CAST(double, y);                                \
+    const double epsEval = UTEST_CAST(double, epsilon);                        \
+    const double diff = utest_fabs(xEval - yEval);                             \
+    if (diff > epsEval || utest_isnan(diff) || utest_isnan(epsEval)) {         \
       UTEST_PRINTF("%s:%i: Failure\n", __FILE__, __LINE__);                    \
-      UTEST_PRINTF("  Expected : %f\n", UTEST_CAST(double, x));                \
-      UTEST_PRINTF("    Actual : %f\n", UTEST_CAST(double, y));                \
+      UTEST_PRINTF("  Expected : %f\n", xEval);                                \
+      UTEST_PRINTF("    Actual : %f\n", yEval);                                \
       if (strlen(msg) > 0) {                                                   \
         UTEST_PRINTF("   Message : %s\n", msg);                                \
       }                                                                        \
