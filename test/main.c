@@ -117,6 +117,34 @@ static int utest_cmdline_list_positions(const char *const *names,
 #pragma warning(pop)
 #endif
 
+UTEST(utest_xml, markup_in_message) { UTEST_SKIP("a < b && c > d"); }
+
+UTEST(utest_cmdline, output_escapes_messages) {
+  struct subprocess_s process;
+  const char *command[4] = {"utest_test",
+                            "--filter=utest_xml.markup_in_message",
+                            "--output=utest_xml_escape.xml", 0};
+  int return_code;
+  FILE *file;
+  char xml[MAX_CHARS * 4] = {0};
+
+  ASSERT_EQ(0,
+            subprocess_create(command, subprocess_option_combined_stdout_stderr,
+                              &process));
+  ASSERT_EQ(0, subprocess_join(&process, &return_code));
+  ASSERT_EQ(0, return_code);
+  ASSERT_EQ(0, subprocess_destroy(&process));
+
+  file = fopen("utest_xml_escape.xml", "r");
+  ASSERT_TRUE(file);
+  ASSERT_LT(0u, fread(xml, 1, sizeof(xml) - 1, file));
+  fclose(file);
+  remove("utest_xml_escape.xml");
+
+  ASSERT_TRUE(strstr(xml, "a &lt; b &amp;&amp; c &gt; d"));
+  ASSERT_TRUE(strstr(xml, "<skipped/></testcase>"));
+}
+
 UTEST(utest_cmdline, filter_with_list) {
   struct subprocess_s process;
   const char *command[3] = {"utest_test", "--list-tests", 0};
